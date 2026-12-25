@@ -1,0 +1,9 @@
+PySide6-Essentials==6.12.1
+rapidocr==3.10.1
+onnxruntime>=1.23.2
+ctranslate2==4.9.4
+sentencepiece==0.2.3
+av>=14
+soundcard>=0.4.6
+mss>=10.0
+comtypes>=1.4.8; sys_platform == "win32"
