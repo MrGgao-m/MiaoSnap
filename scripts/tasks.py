@@ -68,6 +68,16 @@ def pip_install(*args) -> None:
     raise RuntimeError("所有下载源都失败了")
 
 
+def new_pip() -> None:
+    """断点续传要 pip 25.1 以上，Python 3.12 及更早的版本自带的不够新。"""
+    text = subprocess.run([str(PY), "-m", "pip", "--version"], capture_output=True, text=True).stdout
+    found = re.search(r"pip (\d+)\.(\d+)", text)
+    if found and (int(found[1]), int(found[2])) >= (25, 1):
+        return
+    say(f"当前 {text.split(' from ')[0].strip() or 'pip 版本未知'}，需要更新")
+    pip_install("--upgrade", "pip>=25.1")
+
+
 def unpack_model(data: bytes, dest: Path) -> None:
     """只取翻译需要的文件，忽略包内其他内容。"""
     found = set()
@@ -110,6 +120,7 @@ def models() -> None:
 def setup() -> None:
     if not PY.exists():
         step("创建虚拟环境", lambda: run(sys.executable, "-m", "venv", VENV))
+    step("检查 pip", new_pip)
     step("安装依赖", lambda: pip_install("--resume-retries", "10", "-r", "requirements.txt"))
     models()
 
