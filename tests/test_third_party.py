@@ -24,7 +24,9 @@ def test_every_windows_library_is_known(tmp_path):
     known, unknown = third_party.native(make(tmp_path / "a", WINDOWS))
     assert unknown == []
     kinds = {name: kind for name, kind, _ in known}
+    assert all(kinds[n].startswith("GPL-") for n in ("FFmpeg", "x264", "x265"))
     assert all("GPL-2.0" in kinds[n] for n in ("FFmpeg", "x264", "x265"))
+    assert any("LAME" in n for n in kinds) and any("libass" in n for n in kinds)
     assert third_party.native(make(tmp_path / "b", ["mystery-1"]))[1] == ["mystery-1.dll"]
 
 
@@ -37,4 +39,5 @@ def test_report(tmp_path):
             assert third_party.norm(re.match(r"[\w.-]+", line)[0]) in names
     assert {"numpy", "opencv-python-headless", "shiboken6", "pyinstaller"} <= names and "pip" not in names
     assert "没有声明" not in text
+    assert "CC BY 4.0" in text and third_party.RELEASES in text and "需要向来源确认" not in text
     assert "GNU GENERAL PUBLIC LICENSE" in text and "GNU LESSER GENERAL PUBLIC LICENSE" in text and "Apache License" in text

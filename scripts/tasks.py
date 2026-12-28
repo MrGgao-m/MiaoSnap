@@ -155,6 +155,17 @@ VERSION_INFO = """VSVersionInfo(
 """
 
 
+# 打包工具会带上、但程序用不到的库：NVIDIA 显卡接口（专有许可），OpenCV 读写视频用的 FFmpeg（录制用的是 PyAV）
+UNUSED = ("ctranslate2/cudnn*.dll", "cv2/opencv_videoio_ffmpeg*.dll")
+
+
+def drop_unused(out: Path) -> None:
+    for pattern in UNUSED:
+        for p in (out / "_internal").glob(pattern):
+            say(f"  去掉用不到的 {p.name}，{p.stat().st_size / 1e6:.0f} MB")
+            p.unlink()
+
+
 def build() -> None:
     if not PY.exists():
         setup()
@@ -166,7 +177,14 @@ def build() -> None:
     final = dist / f"妙截-安装-{version}{tail}"
     work.mkdir(exist_ok=True)
     dist.mkdir(exist_ok=True)
-    step("安装依赖", lambda: pip_install("-r", "requirements.txt", "pyinstaller"))
+    pins = []
+    if os.name == "nt":  # 安装程序里的组件要和源代码包的版本一致
+        if sys.version_info < (3, 12):
+            raise RuntimeError("打包需要 Python 3.12 或更高版本（只是使用的话 3.10 就可以）")
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from third_party import PINNED
+        pins = PINNED
+    step("安装依赖", lambda: pip_install("-r", "requirements.txt", "pyinstaller", *pins))
     models()
 
     def prepare() -> None:
@@ -202,6 +220,7 @@ def build() -> None:
             shutil.copytree(ROOT / "models" / pair, out / "models" / pair, dirs_exist_ok=True)
         (out / "使用说明.txt").write_text(GUIDE.format(version=version), "utf-8-sig")
         shutil.copyfile(ROOT / "LICENSE", out / "LICENSE.txt")
+        drop_unused(out)
         run(PY, "scripts/third_party.py", out, out / "第三方许可.txt")
 
     def compress() -> None:

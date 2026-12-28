@@ -11,6 +11,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BUILD_ONLY = {"pip", "pyinstaller-hooks-contrib", "altgraph", "pefile", "pywin32-ctypes", "macholib"}
+# 源代码包里准备的版本，Windows 安装程序里的组件必须和它一致。升级组件时要一起改，再重新运行 sources.py
+SOURCES = {
+    "av": "19.1.0",
+    "ffmpeg": "9.1-2",  # pyav-ffmpeg 的版本，见 PyAV 对应版本的 scripts/ffmpeg-latest.json
+    "libiconv": "1.19.1-1",  # MSYS2 的包版本
+    "shapely": "2.2.0",
+    "geos": "3.14.1",  # Shapely 带的
+    "pyside6-essentials": "6.12.1",
+}
+PINNED = [f"{name}=={SOURCES[name]}" for name in ("av", "shapely", "pyside6-essentials")]
+RELEASES = "https://github.com/MrGgao-m/MiaoSnap/releases"
 # 包里没写清楚，或者需要另外说明的
 NOTES = {
     "pyside6-essentials": ("LGPL-3.0-only（本程序按 LGPL 使用）", "Qt 界面库。以独立文件放在 _internal/PySide6 里，可以换成你自己编译的版本"),
@@ -20,7 +31,7 @@ NOTES = {
 }
 # 文件名开头 -> (名称, 许可证, 源代码)
 NATIVE = [
-    (r"(lib)?(avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale|postproc)[-.]", "FFmpeg", "GPL-2.0-or-later（启用了 GPL 组件的版本）", "https://ffmpeg.org"),
+    (r"(lib)?(avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale|postproc)[-.]", "FFmpeg", "GPL-3.0-or-later（PyAV 的构建启用了 version3，并包含 GPL-2.0-or-later 的 x264、x265）", "https://ffmpeg.org"),
     (r"(lib)?x264[-.]", "x264", "GPL-2.0-or-later", "https://www.videolan.org/developers/x264.html"),
     (r"(lib)?x265[-.]", "x265", "GPL-2.0-or-later", "https://bitbucket.org/multicoreware/x265_git"),
     (r"opencv_videoio_ffmpeg", "FFmpeg（OpenCV 自带）", "LGPL-2.1-or-later", "https://github.com/opencv/opencv_3rdparty"),
@@ -48,6 +59,9 @@ NATIVE = [
     (r"(msvcp|vcruntime|vcomp|concrt|ucrtbase|api-ms-win)", "Microsoft Visual C++ 运行库", "Microsoft 的可再分发条款", "https://learn.microsoft.com/cpp"),
     (r"python3", "Python", "PSF-2.0", "https://www.python.org"),
 ]
+# 静态编进 FFmpeg 的，没有单独的文件
+INSIDE_FFMPEG = [("LAME（bwlame 4.1.0，已编入 FFmpeg）", "LGPL-2.1-or-later", RELEASES),
+                 ("libass（已编入 FFmpeg）", "ISC", "https://github.com/libass/libass")]
 OWN = ("PySide6", "shiboken6", "ctranslate2", "onnxruntime", "cv2")  # 这些文件夹里的库属于上面已列出的组件
 
 
@@ -109,6 +123,8 @@ def native(folder: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
             known[hit[1]] = hit[1:]
         elif not any(part in OWN for part in f.relative_to(folder).parts[:-1]):
             unknown.add(f.name)
+    if "FFmpeg" in known:
+        known.update({row[0]: row for row in INSIDE_FFMPEG})
     return [known[k] for k in sorted(known, key=str.lower)], sorted(unknown)
 
 
@@ -119,8 +135,9 @@ def report(folder: Path) -> tuple[str, list[str]]:
     libs, unknown = native(folder)
     out = ["妙截（MiaoSnap）第三方许可说明", "",
            "本程序使用了下列第三方组件，版权归各自的作者所有。各组件的许可证原文附在后面。",
-           "其中 FFmpeg、x264、x265 按 GPL 许可：把本程序再分发给别人之前，请先确认是否满足 GPL 的要求。",
-           "GPL 和 LGPL 组件的源代码可以从所列网址获取；取不到时，请联系提供本程序的人。", "", "=" * 70, "一、程序组件", ""]
+           "其中 FFmpeg、x264、x265 按 GPL 许可。它们和其他 GPL、LGPL 底层库对应版本的源代码、补丁和构建脚本，",
+           f"在妙截的发布页和安装程序放在一起，文件名以 MiaoSnap-third-party-sources 开头：{RELEASES}",
+           "把安装程序再分发给别人时，请同时提供这个源代码包。", "", "=" * 70, "一、程序组件", ""]
     for d in dists:
         name = d.metadata["Name"]
         kind, note = NOTES.get(norm(name), (license_of(d), ""))
@@ -131,8 +148,11 @@ def report(folder: Path) -> tuple[str, list[str]]:
     if unknown:
         out += ["以下文件没有登记许可证，需要人工确认：", *(f"    {n}" for n in unknown), ""]
     out += ["=" * 70, "三、模型", "", "文字识别模型：随 rapidocr 提供，见后面 rapidocr 的 MODEL_LICENSES。", "",
-            "离线翻译模型 en_zh、zh_en 1.9：来自 Argos Translate（https://www.argosopentech.com）。",
-            "    模型包里没有附许可证文件，再分发给别人之前需要向来源确认。", "", "=" * 70, "四、许可证原文", ""]
+            "离线翻译模型 en_zh、zh_en 1.9",
+            "    作者：OPUS-MT 项目（Helsinki-NLP），https://github.com/Helsinki-NLP/Opus-MT",
+            "    许可证：CC BY 4.0，https://creativecommons.org/licenses/by/4.0/",
+            "    改动：由 Argos Translate 转换成 CTranslate2 格式并打包，本程序只取用其中的模型和分词文件",
+            "    来源说明：https://community.libretranslate.com/t/model-licenses-for-argos-translate/2442", "", "=" * 70, "四、许可证原文", ""]
     for d in dists:
         for title, text in texts_of(d):
             out += ["-" * 70, f"{d.metadata['Name']} {d.version}：{title}", "-" * 70, text, ""]

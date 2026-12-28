@@ -53,7 +53,7 @@ Windows 上的截图、标注、贴图、文字识别和翻译工具。识别和
 
 打包：双击 `build.bat`。它会打包、做成安装程序，再真正试装一遍并自检（提取文字、翻译、录制编码等各跑一遍），全部通过才生成 `dist/妙截-安装-版本号.exe`。**只发这一个文件**，对方双击安装，不用装 Python，也不需要管理员权限。包里不含你自己的设置和 API Key。
    - 卸载：Windows 设置里的“已安装的应用”，或程序的“设置 → 通用 → 卸载”。
-   - 安装文件夹里有 `第三方许可.txt`，打包时由 `scripts/third_party.py` 按实际组件生成。其中 FFmpeg、x264、x265 是 GPL，**分发安装包时要同时能提供对应的源代码**。
+   - 安装文件夹里有 `第三方许可.txt`，打包时由 `scripts/third_party.py` 按实际组件生成。其中 FFmpeg、x264、x265 是 GPL，**分发安装包时要同时提供对应的源代码**：运行 `python scripts/sources.py dist/MiaoSnap-third-party-sources-版本号.zip` 生成，和安装包放在同一个发布页。组件版本固定在 `third_party.py` 的 `SOURCES` 里。
    - 静默安装：`妙截-安装-版本号.exe --silent --dir D:\MiaoSnap`，加 `--startup` 开机自动启动，日志在 `%TEMP%\MiaoSnap-install.log`。
    - `dist/MiaoSnap/` 是没有做成安装程序的版本，要整个文件夹一起拷贝。
 
@@ -65,4 +65,4 @@ Copyright (C) 2026 MrGao
 
 本项目按 [GNU 通用公共许可证第 3 版](LICENSE)或（由你选择）更新的版本发布，不提供任何担保。
 
-用到的第三方组件各有自己的许可证，打包时会生成 `第三方许可.txt`。其中录制功能用到的 FFmpeg、x264、x265 是 GPL。离线翻译模型来自 Argos Translate，由安装脚本下载，不包含在本仓库里。
+用到的第三方组件各有自己的许可证，打包时会生成 `第三方许可.txt`。其中录制功能用到的 FFmpeg、x264、x265 是 GPL。离线翻译模型由 OPUS-MT 训练（CC BY 4.0），经 Argos Translate 转换，由安装脚本下载，不包含在本仓库里。
