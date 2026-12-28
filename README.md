@@ -2,6 +2,8 @@
 
 Windows 上的截图、标注、贴图、文字识别和翻译工具。识别和翻译默认都在本机完成，不需要联网。
 
+**[下载安装包](https://github.com/MrGgao-m/MiaoSnap/releases/latest)**：双击安装，不用装 Python，支持 Windows 10/11 64 位。
+
 **框选英文，译文直接盖在原来的位置**（左边是原图，右边是离线翻译的结果）：
 
 ![截图翻译](docs/images/translate.png)
@@ -31,6 +33,14 @@ Windows 上的截图、标注、贴图、文字识别和翻译工具。识别和
 详细用法见 [使用手册](使用手册.md)。
 
 ## 安装
+
+### 直接安装（推荐）
+
+1. 打开[发布页](https://github.com/MrGgao-m/MiaoSnap/releases/latest)，下载 `MiaoSnap-Setup-版本号.exe`。
+2. 双击安装，不需要管理员权限。安装包没有代码签名，Windows 可能会提示风险，确认是从本项目发布页下载的，再点“更多信息 → 仍要运行”。
+3. 程序在任务栏右侧的托盘里，按 `F1` 截图。
+
+### 从源代码运行
 
 需要 Windows 10/11 和 64 位 Python 3.10～3.14（安装时保留 `py` 启动器）。
 
